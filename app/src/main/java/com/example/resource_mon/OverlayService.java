@@ -166,7 +166,8 @@ public class OverlayService extends Service {
     private final Runnable updateRunnable = new Runnable() {
         @Override
         public void run() {
-            float cpu = SystemStatsReader.getCpuUsagePercent();
+            float cpu = SystemStatsReader.getCpuUsagePercent1();
+
             Log.d("OVERLAY","cpu usage"+cpu);
             float mem = SystemStatsReader.getMemoryUsage(OverlayService.this);
 
