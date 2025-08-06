@@ -166,17 +166,18 @@ public class OverlayService extends Service {
     private final Runnable updateRunnable = new Runnable() {
         @Override
         public void run() {
+            float cpuu = CpuUsageEstimator.getCpuUsagePercent();
+            Log.d("OVERLAY", " cpu as per new :"+cpuu);
             float cpu = SystemStatsReader.getCpuUsagePercent1();
 
             Log.d("OVERLAY","cpu usage"+cpu);
             float mem = SystemStatsReader.getMemoryUsage(OverlayService.this);
 
-            cpuText.setText("CPU: " + cpu + " %");
+            cpuText.setText("CPU: " + cpuu + " %");
 
             memText.setText("MEM: " + mem + " %");
-
 //            updateChart(mem);
-            updateResource(cpu,mem);
+            updateResource(cpuu,mem);
             float []net = SystemStatsReader.getNetworkSpeedKbps();
             float netRx = net[0];
             float neTx = net[1];
