@@ -15,6 +15,7 @@ import android.view.WindowManager;
 import android.widget.TextView;
 
 import com.github.mikephil.charting.charts.LineChart;
+import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
@@ -104,6 +105,7 @@ public class OverlayService extends Service {
         rxDataSet.setLineWidth(2f);
         txDataSet.setColor(Color.MAGENTA);
         txDataSet.setDrawCircles(false);
+        txDataSet.setDrawValues(false);
         txDataSet.setLineWidth(2f);
 
         networkLineData = new LineData(rxDataSet, txDataSet);
@@ -112,7 +114,10 @@ public class OverlayService extends Service {
         networkChart.getXAxis().setTextColor(Color.WHITE);
         networkChart.getDescription().setEnabled(false);
         networkChart.getLegend().setEnabled(true);
-        networkChart.invalidate();
+        networkChart.invalidate();YAxis yAxis = networkChart.getAxisLeft();
+        yAxis.setEnabled(true);
+        //yAxis.setAxisMinimum(-10);
+        yAxis.setAxisMaximum(2000);
     }
     private void updateResource(float cpu,float mem){
         cpuDataSet.addEntry(new Entry(timeIndex2,cpu));
@@ -136,6 +141,7 @@ public class OverlayService extends Service {
         cpuchart.getXAxis().setTextColor(Color.WHITE);
         cpuchart.getLegend().setEnabled(true);
         cpuchart.getAxisRight().setEnabled(false);
+
 
     }
 
@@ -166,16 +172,18 @@ public class OverlayService extends Service {
     private final Runnable updateRunnable = new Runnable() {
         @Override
         public void run() {
-            float cpu = SystemStatsReader.getCpuUsagePercent();
+            float cpuu = CpuUsageEstimator.getCpuUsagePercent();
+            Log.d("OVERLAY", " cpu as per new :"+cpuu);
+            float cpu = SystemStatsReader.getCpuUsagePercent1();
+
             Log.d("OVERLAY","cpu usage"+cpu);
             float mem = SystemStatsReader.getMemoryUsage(OverlayService.this);
 
-            cpuText.setText("CPU: " + cpu + " %");
+            cpuText.setText("CPU: " + cpuu + " %");
 
             memText.setText("MEM: " + mem + " %");
-
 //            updateChart(mem);
-            updateResource(cpu,mem);
+            updateResource(cpuu,mem);
             float []net = SystemStatsReader.getNetworkSpeedKbps();
             float netRx = net[0];
             float neTx = net[1];

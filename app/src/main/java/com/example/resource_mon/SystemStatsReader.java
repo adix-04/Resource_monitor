@@ -3,56 +3,91 @@ package com.example.resource_mon;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.net.TrafficStats;
+import android.os.Debug;
 import android.util.Log;
 
 import java.io.BufferedReader;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.RandomAccessFile;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.net.ConnectException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-public class SystemStatsReader { private static long lastRxBytes = 0;
+public class SystemStatsReader {
+    public SystemStatsReader(Context context) {
+        activityManager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+    }
+    private static long lastRxBytes = 0;
     private static long lastTxBytes = 0;
     private static long lastUpdateTime = 0;
     private static long prevIdle = 0;
     private static long prevTotal = 0;
-    public static float getCpuUsagePercent() {
-        try {
-            BufferedReader reader = new BufferedReader(new FileReader("/proc/stat"));
-            String line = reader.readLine();
-            reader.close();
 
-            if (line == null || !line.startsWith("cpu")) return 0f;
+    private static ActivityManager activityManager;
+    private static final Map<Integer, Long> lastCpuTimes = new HashMap<>();
+    private static final Map<Integer, Long> lastTimestamps = new HashMap<>();
 
-            String[] tokens = line.trim().split("\\s+");
-
-            long user = Long.parseLong(tokens[1]);
-            long nice = Long.parseLong(tokens[2]);
-            long system = Long.parseLong(tokens[3]);
-            long idle = Long.parseLong(tokens[4]);
-            long iowait = Long.parseLong(tokens[5]);
-            long irq = Long.parseLong(tokens[6]);
-            long softirq = Long.parseLong(tokens[7]);
-
-            long totalCpu = user + nice + system + idle + iowait + irq + softirq;
-
-            long diffIdle = idle - prevIdle;
-            long diffTotal = totalCpu - prevTotal;
-
-            prevIdle = idle;
-            prevTotal = totalCpu;
-
-            if (diffTotal == 0) return 0f;
-
-            return (100.0f * (diffTotal - diffIdle)) / diffTotal;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return 0f;
-        }
+    public void CpuUsageEstimator(Context context) {
+        activityManager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
     }
+
+    public static float getCpuUsagePercent1() {
+    Log.i("SYSTEM","here entering");
+        if (activityManager == null) return 0f;
+        Log.i("SYSTEM","here entering2");
+        List<ActivityManager.RunningAppProcessInfo> runningApps = activityManager.getRunningAppProcesses();
+        if (runningApps == null) return 0f;
+        Log.i("SYSTEM","here entering3");
+        float totalUsage = 0f;
+
+        for (ActivityManager.RunningAppProcessInfo procInfo : runningApps) {
+            int pid = procInfo.pid;
+            Debug.MemoryInfo[] memInfoArray = activityManager.getProcessMemoryInfo(new int[]{pid});
+            Log.i("SYSTEM","here entering");
+            long cpuTime = Debug.threadCpuTimeNanos() / 1000000L;
+            long now = System.currentTimeMillis();
+
+            if (lastCpuTimes.containsKey(pid) && lastTimestamps.containsKey(pid)) {
+                long prevCpuTime = lastCpuTimes.get(pid);
+                long prevTime = lastTimestamps.get(pid);
+
+                long cpuDelta = cpuTime - prevCpuTime;
+                long timeDelta = now - prevTime;
+                Log.i("SYSTEM","here entering");
+                if (timeDelta > 0) {
+                    float usage = (cpuDelta * 100f) / (timeDelta * Runtime.getRuntime().availableProcessors());
+                    totalUsage += usage;
+                }
+            }
+
+            lastCpuTimes.put(pid, cpuTime);
+            lastTimestamps.put(pid, now);
+        }
+        Log.d("SYSTEM",""+totalUsage);
+        // Cap usage to 100%
+        return Math.min(totalUsage, 100f);
+    }
+
+
+
+public static float getCpuUsagePercent() {
+        int rate = 0;
+
+        try {
+            String Result;
+            Process p = Runtime.getRuntime().exec("top -n 1");
+            BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            while ((Result = br.readLine()) !=null){
+                // replace "com.example.fs" by your application
+                    Log.d("SYSTEM",""+Result);
+
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return rate;
+        }
     public static float getMemoryUsageMI(Context context) {
         ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
         ActivityManager activityManager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
@@ -78,8 +113,7 @@ public static float[] getNetworkSpeedKbps() {
     long now = System.currentTimeMillis();
     long rxBytes = TrafficStats.getTotalRxBytes();
     long txBytes = TrafficStats.getTotalTxBytes();
-    Log.d("SYS","SPEED"+rxBytes);
-    Log.d("SYS","SPEED"+txBytes);
+
     if (lastUpdateTime == 0) {
         lastRxBytes = rxBytes;
         lastTxBytes = txBytes;
@@ -94,13 +128,12 @@ public static float[] getNetworkSpeedKbps() {
     lastRxBytes = rxBytes;
     lastTxBytes = txBytes;
     lastUpdateTime = now;
-
-    Log.d("SYS","SPEED"+rxBytes);
-    Log.d("SYS","SPEED"+txBytes);
+//    Log.d("SYS","SPEED"+rxBytes);
+//    Log.d("SYS","SPEED"+txBytes);
     float rxKbps = (rxDiff * 1000f / timeDiff) / 1024f;
     float txKbps = (txDiff * 1000f / timeDiff) / 1024f;
-    Log.d("SYS","SPEED"+rxKbps);
-    Log.d("SYS","SPEED"+txKbps);
+//    Log.d("SYS","SPEED"+rxKbps);
+//    Log.d("SYS","SPEED"+txKbps);
     return new float[]{rxKbps, txKbps}; // [download, upload]
 }
 }
