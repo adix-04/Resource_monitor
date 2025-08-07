@@ -18,6 +18,7 @@ public class CpuUsageEstimator {
         try (RandomAccessFile reader = new RandomAccessFile(path, "r")) {
             return Long.parseLong(reader.readLine());
         } catch (Exception e) {
+            Log.e("CPU_PROVIDER","error"+e);
             return -1;
         }
     }
@@ -28,6 +29,7 @@ public class CpuUsageEstimator {
         try (RandomAccessFile reader = new RandomAccessFile(path, "r")) {
             return Long.parseLong(reader.readLine());
         } catch (Exception e) {
+            Log.e("CPU_PROVIDER","error"+e);
             return -1;
         }
     }
